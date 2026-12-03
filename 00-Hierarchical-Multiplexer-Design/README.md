@@ -12,26 +12,33 @@
 
 This project implements hierarchical multiplexer circuits using Verilog HDL and the Xilinx Artix-7 FPGA on the Digilent Nexys A7-100T development board.
 
-The design progresses from a fundamental single-bit 2-to-1 multiplexer to a 3-bit 2-to-1 multiplexer and ultimately a hierarchical 3-bit 4-to-1 multiplexer.
+The design progresses from a fundamental single-bit 2-to-1 multiplexer to a three-bit 2-to-1 multiplexer and ultimately a hierarchical three-bit 4-to-1 multiplexer.
 
 Smaller Verilog modules are reused to construct increasingly complex digital circuits, demonstrating modular hardware design, combinational logic, Boolean algebra, signal routing, and FPGA hardware interfacing.
 
-This laboratory introduces the complete FPGA development workflow, including RTL design, synthesis, implementation, bitstream generation, and physical hardware programming.
+The laboratory introduces the complete FPGA development workflow, including RTL design, synthesis, implementation, bitstream generation, and physical hardware programming.
 
-Developed as part of ECE 3300 at Cal Poly Pomona.
+The included source and constraint files represent the final integrated hardware demonstration and its supporting modules.
+
+Developed as part of ECE 3300 at California State Polytechnic University, Pomona.
+
+---
 
 ## Objectives
 
 - Develop combinational digital circuits using Verilog HDL.
+- Understand structural, dataflow, and behavioral modeling.
 - Implement a single-bit 2-to-1 multiplexer.
 - Apply Boolean algebra to digital circuit design.
 - Construct multi-bit multiplexers through module instantiation.
 - Implement hierarchical hardware architectures.
 - Utilize internal signals and multi-bit buses.
-- Configure FPGA input and output pins.
+- Configure FPGA input and output pins using XDC constraints.
 - Interface physical switches and LEDs.
 - Understand the FPGA synthesis and implementation workflow.
 - Develop reusable digital hardware components.
+
+---
 
 ## Technologies Used
 
@@ -51,7 +58,9 @@ Developed as part of ECE 3300 at Cal Poly Pomona.
 - Xilinx Artix-7 FPGA
 - Onboard slide switches
 - Onboard LEDs
-- USB programming interface
+- Micro-USB programming interface
+
+---
 
 ## Technical Specifications
 
@@ -60,15 +69,20 @@ Developed as part of ECE 3300 at Cal Poly Pomona.
 | FPGA family | Xilinx Artix-7 |
 | Development board | Nexys A7-100T |
 | FPGA device | xc7a100tcsg324-1 |
-| Programming language | Verilog HDL |
+| Hardware description language | Verilog HDL |
 | Development environment | Vivado 2022.2 |
 | Logic type | Combinational |
 | Design methodology | Hierarchical |
-| Maximum input width | 3 bits per data input |
+| Data input width | 3 bits |
 | Maximum number of data inputs | 4 |
 | Output width | 3 bits |
 | Select lines | 1 or 2 bits |
+| Physical I/O connections | 19 in final design |
+| Electrical standards | LVCMOS33 and LVCMOS18 |
 | Clock requirement | None |
+| Reset requirement | None |
+
+---
 
 ## System Architecture
 
@@ -79,22 +93,25 @@ flowchart TD
     A["mux_4x1_3bit"] -->|Instance M0| B["mux_2x1_3bit"]
     A -->|Instance M1| C["mux_2x1_3bit"]
     A -->|Instance M2| D["mux_2x1_3bit"]
+
     B --> E["3 single-bit MUX instances"]
     C --> F["3 single-bit MUX instances"]
     D --> G["3 single-bit MUX instances"]
 ```
 
-The complete hierarchical 4-to-1 multiplexer contains three 3-bit 2-to-1 multiplexer instances, each of which contains three single-bit multiplexer instances.
+The complete hierarchical 4-to-1 multiplexer contains three three-bit 2-to-1 multiplexer instances, each containing three single-bit multiplexer instances.
 
 This results in nine single-bit multiplexer instances before synthesis optimization.
 
-## Module Organization
+### Module Organization
 
 | Module | Function |
 |---|---|
 | mux_2x1_simple | Single-bit 2-to-1 multiplexer |
 | mux_2x1_3bit | Three-bit 2-to-1 multiplexer |
 | mux_4x1_3bit | Three-bit 4-to-1 multiplexer |
+
+---
 
 # Part 1 | Single-Bit and Three-Bit Multiplexers
 
@@ -121,9 +138,8 @@ $$
 m=\overline{s}x+sy
 $$
 
-When the select signal is LOW, input x is selected.
-
-When the select signal is HIGH, input y is selected.
+- When the select signal is LOW, input x is selected.
+- When the select signal is HIGH, input y is selected.
 
 ### Truth Table
 
@@ -138,9 +154,37 @@ When the select signal is HIGH, input y is selected.
 | 1 | 1 | 0 | 1 |
 | 1 | 1 | 1 | 1 |
 
-### Verilog Implementation
+## Verilog Modeling Styles
 
-The original implementation utilizes a continuous assignment statement and bitwise Boolean operators.
+The first laboratory exercise introduces three methods of describing equivalent combinational hardware.
+
+### Structural Modeling
+
+Structural modeling describes hardware through interconnected logic gates or lower-level modules.
+
+A structural 2-to-1 multiplexer consists of:
+
+- One NOT gate
+- Two AND gates
+- One OR gate
+
+```mermaid
+flowchart LR
+    X[X] --> A[AND]
+    S[Select] --> N[NOT]
+    N --> A
+    Y[Y] --> B[AND]
+    S --> B
+    A --> C[OR]
+    B --> C
+    C --> M[Output M]
+```
+
+### Dataflow Modeling
+
+Dataflow modeling describes circuit functionality using continuous assignments and Boolean expressions.
+
+The retained single-bit multiplexer implementation uses this modeling style.
 
 ```verilog
 module mux_2x1_simple(
@@ -155,23 +199,29 @@ module mux_2x1_simple(
 endmodule
 ```
 
-This represents a dataflow modeling approach to combinational logic design.
+This expression continuously evaluates the selected input and updates the output.
 
-### Logical Architecture
+### Behavioral Modeling
 
-```mermaid
-flowchart LR
-    X[X] --> A[AND Gate]
-    S[S] --> N[NOT Gate]
-    N --> A
-    Y[Y] --> B[AND Gate]
-    S --> B
-    A --> C[OR Gate]
-    B --> C
-    C --> M[M]
-```
+Behavioral modeling describes the desired circuit behavior using procedural statements, such as an always block containing conditional logic.
 
-The circuit combines one inverted select signal, two AND operations, and one OR operation.
+For a multiplexer, the output is assigned input y when the select signal is HIGH and input x otherwise.
+
+Assigning the output under both conditions ensures combinational behavior without requiring state storage.
+
+### Modeling Style Comparison
+
+| Modeling Style | Description | Primary Concept |
+|---|---|---|
+| Structural | Interconnected gates and modules | Hardware structure |
+| Dataflow | Continuous assignments | Boolean expressions |
+| Behavioral | Procedural conditional statements | Functional behavior |
+
+All three approaches describe equivalent multiplexer functionality.
+
+The final integrated implementation retains the dataflow module as its reusable single-bit building block.
+
+---
 
 ## Three-Bit 2-to-1 Multiplexer
 
@@ -224,20 +274,26 @@ All three instances share the same selection signal.
 flowchart LR
     X0["X[0]"] --> M0["2:1 MUX"]
     Y0["Y[0]"] --> M0
+
     X1["X[1]"] --> M1["2:1 MUX"]
     Y1["Y[1]"] --> M1
+
     X2["X[2]"] --> M2["2:1 MUX"]
     Y2["Y[2]"] --> M2
+
     S[Select] --> M0
     S --> M1
     S --> M2
     S --> SL[sLED]
+
     M0 --> O0["M[0]"]
     M1 --> O1["M[1]"]
     M2 --> O2["M[2]"]
 ```
 
 This approach demonstrates parallel hardware operation and reusable RTL design.
+
+---
 
 ## Part 1 FPGA Configuration
 
@@ -251,18 +307,20 @@ This approach demonstrates parallel hardware operation and reusable RTL design.
 
 ### Expected Hardware Results
 
-| X | Y | S | Expected Output |
-|---|---|---|---|
-| 101 | 011 | 0 | 101 |
-| 101 | 011 | 1 | 011 |
-| 000 | 111 | 0 | 000 |
-| 000 | 111 | 1 | 111 |
-| 110 | 001 | 0 | 110 |
-| 110 | 001 | 1 | 001 |
+| X | Y | S | Expected Output | LED15 |
+|---|---|---|---|---|
+| 101 | 011 | 0 | 101 | OFF |
+| 101 | 011 | 1 | 011 | ON |
+| 000 | 111 | 0 | 000 | OFF |
+| 000 | 111 | 1 | 111 | ON |
+| 110 | 001 | 0 | 110 | OFF |
+| 110 | 001 | 1 | 001 | ON |
 
-The output LEDs are expected to display the selected three-bit input value.
+The output LEDs display the selected three-bit input value.
 
 The select-status LED mirrors the state of the select switch.
+
+---
 
 # Part 2 | Three-Bit 4-to-1 Multiplexer
 
@@ -273,6 +331,8 @@ The second part extends the existing three-bit 2-to-1 multiplexer into a three-b
 The design utilizes three instances of mux_2x1_3bit arranged in a two-stage selection architecture.
 
 Two select signals determine which of the four three-bit input buses is routed to the output.
+
+This module represents the final integrated laboratory design.
 
 ## Port Configuration
 
@@ -303,14 +363,19 @@ Two select signals determine which of the four three-bit input buses is routed t
 flowchart LR
     X["X[2:0]"] --> M0["MUX M0"]
     Y["Y[2:0]"] --> M0
+
     Z["Z[2:0]"] --> M1["MUX M1"]
     W["W[2:0]"] --> M1
+
     S0[S0] --> M0
     S0 --> M1
-    M0 -->|f| M2["MUX M2"]
-    M1 -->|g| M2
+
+    M0 -->|"f[2:0]"| M2["MUX M2"]
+    M1 -->|"g[2:0]"| M2
+
     S1[S1] --> M2
     M2 --> M["M[2:0]"]
+
     S0 --> L0[s0LED]
     S1 --> L1[s1LED]
 ```
@@ -323,13 +388,15 @@ The first stage consists of two three-bit 2-to-1 multiplexers.
 - M1 selects between Z and W.
 - Both instances utilize select signal s0.
 
-The intermediate results are stored on internal three-bit wires f and g.
+The intermediate results are carried by internal three-bit wires f and g.
 
 ### Second Stage
 
 The final multiplexer instance, M2, selects between the intermediate results using select signal s1.
 
 Its output becomes the final three-bit multiplexer result.
+
+---
 
 ## Verilog Implementation
 
@@ -396,9 +463,13 @@ These assignments allow the physical LEDs to indicate the current multiplexer se
 
 The design illustrates how complex digital hardware can be developed through reusable smaller components.
 
-The hierarchy describes the RTL structure before synthesis. The final FPGA resource utilization depends on Vivado synthesis and optimization.
+The hierarchy describes the RTL structure before synthesis. Final FPGA resource utilization depends on Vivado synthesis and optimization.
 
-## Part 2 FPGA Configuration
+---
+
+# FPGA Hardware Implementation
+
+## Part 2 Board Configuration
 
 | Board Component | Verilog Signal | Function |
 |---|---|---|
@@ -412,9 +483,119 @@ The hierarchy describes the RTL structure before synthesis. The final FPGA resou
 | LED14 | s0LED | First select status |
 | LED15 | s1LED | Second select status |
 
-The board assignments above follow the original laboratory manual.
+## Hardware Data Flow
 
-## Expected Hardware Results
+```mermaid
+flowchart LR
+    A["SW0-SW11"] --> B["Three-bit 4:1 MUX"]
+    C["SW14-SW15"] --> B
+    B --> D["LED0-LED2"]
+    C --> E["LED14-LED15"]
+```
+
+The physical slide switches provide four three-bit binary input values.
+
+The two select switches determine which input is routed to the output LEDs.
+
+The select-status LEDs provide visual feedback indicating the active selection.
+
+---
+
+# FPGA Pin Constraints
+
+The included XDC constraint file defines the physical FPGA pin assignments and electrical standards for the final Part 2 implementation.
+
+The top-level module associated with these constraints is mux_4x1_3bit.
+
+## Switch Pin Assignments
+
+| Board Switch | Verilog Port | Package Pin | I/O Standard |
+|---|---|---|---|
+| SW0 | x[0] | J15 | LVCMOS33 |
+| SW1 | x[1] | L16 | LVCMOS33 |
+| SW2 | x[2] | M13 | LVCMOS33 |
+| SW3 | y[0] | R15 | LVCMOS33 |
+| SW4 | y[1] | R17 | LVCMOS33 |
+| SW5 | y[2] | T18 | LVCMOS33 |
+| SW6 | z[0] | U18 | LVCMOS33 |
+| SW7 | z[1] | R13 | LVCMOS33 |
+| SW8 | z[2] | T8 | LVCMOS18 |
+| SW9 | w[0] | U8 | LVCMOS18 |
+| SW10 | w[1] | R16 | LVCMOS33 |
+| SW11 | w[2] | T13 | LVCMOS33 |
+| SW14 | s0 | U11 | LVCMOS33 |
+| SW15 | s1 | V10 | LVCMOS33 |
+
+## LED Pin Assignments
+
+| Board LED | Verilog Port | Package Pin | I/O Standard |
+|---|---|---|---|
+| LED0 | m[0] | H17 | LVCMOS33 |
+| LED1 | m[1] | K15 | LVCMOS33 |
+| LED2 | m[2] | J13 | LVCMOS33 |
+| LED14 | s0LED | V12 | LVCMOS33 |
+| LED15 | s1LED | V11 | LVCMOS33 |
+
+## Electrical Configuration
+
+The final design utilizes 19 physical FPGA I/O connections.
+
+| Component | Quantity |
+|---|---|
+| Data input switches | 12 |
+| Select switches | 2 |
+| Data output LEDs | 3 |
+| Select-status LEDs | 2 |
+| Total | 19 |
+
+The FPGA constraints utilize two electrical standards:
+
+- LVCMOS33: 3.3 V CMOS signaling
+- LVCMOS18: 1.8 V CMOS signaling
+
+SW8 and SW9 utilize LVCMOS18 because they are connected to a 1.8 V FPGA I/O bank.
+
+The remaining assigned pins utilize LVCMOS33.
+
+The original constraint file preserves the board-specific physical pin assignments and electrical standards.
+
+## Example XDC Configuration
+
+### Data Input Switch
+
+```tcl
+set_property -dict { PACKAGE_PIN J15 IOSTANDARD LVCMOS33 } [get_ports { x[0] }];
+```
+
+### Select Switches
+
+```tcl
+set_property -dict { PACKAGE_PIN U11 IOSTANDARD LVCMOS33 } [get_ports { s0 }];
+set_property -dict { PACKAGE_PIN V10 IOSTANDARD LVCMOS33 } [get_ports { s1 }];
+```
+
+### Data Output LEDs
+
+```tcl
+set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { m[0] }];
+set_property -dict { PACKAGE_PIN K15 IOSTANDARD LVCMOS33 } [get_ports { m[1] }];
+set_property -dict { PACKAGE_PIN J13 IOSTANDARD LVCMOS33 } [get_ports { m[2] }];
+```
+
+### Select Status LEDs
+
+```tcl
+set_property -dict { PACKAGE_PIN V12 IOSTANDARD LVCMOS33 } [get_ports { s0LED }];
+set_property -dict { PACKAGE_PIN V11 IOSTANDARD LVCMOS33 } [get_ports { s1LED }];
+```
+
+No clock pin constraint is required because the design is purely combinational.
+
+---
+
+# Functional Verification
+
+## Part 2 Expected Hardware Results
 
 Assume the following three-bit input values:
 
@@ -434,29 +615,69 @@ The expected output for each select configuration is:
 | 1 | 0 | Z | 110 | 6 |
 | 1 | 1 | W | 001 | 1 |
 
-These examples represent calculated functional expectations based on the original Verilog implementation.
+### Select Status Verification
 
-## Verilog Modeling Concepts
+| SW15 | SW14 | LED15 | LED14 |
+|---|---|---|---|
+| 0 | 0 | OFF | OFF |
+| 0 | 1 | OFF | ON |
+| 1 | 0 | ON | OFF |
+| 1 | 1 | ON | ON |
 
-The laboratory introduces three common approaches to describing digital hardware.
+### Example Hardware Demonstration
 
-| Modeling Style | Description |
+Configure the input switches as follows:
+
+| Input | Switches in HIGH Position |
 |---|---|
-| Structural | Connects individual gates or modules |
-| Dataflow | Describes logic using continuous assignments |
-| Behavioral | Describes circuit behavior using procedural blocks |
+| X = 101 | SW0, SW2 |
+| Y = 011 | SW3, SW4 |
+| Z = 110 | SW7, SW8 |
+| W = 001 | SW9 |
 
-The available source files demonstrate dataflow modeling and hierarchical module instantiation.
+All remaining data switches are placed in the LOW position.
 
-Separate structural and behavioral single-bit implementations are described in the original laboratory manual but are not included in the available source archive.
+Changing SW14 and SW15 selects the desired input value without modifying the data switches.
 
-## FPGA Development Workflow
+| Operation | Select Configuration | Expected LEDs ON |
+|---|---|---|
+| Select X | SW14 LOW, SW15 LOW | LED0, LED2 |
+| Select Y | SW14 HIGH, SW15 LOW | LED0, LED1, LED14 |
+| Select Z | SW14 LOW, SW15 HIGH | LED1, LED2, LED15 |
+| Select W | SW14 HIGH, SW15 HIGH | LED0, LED14, LED15 |
+
+These examples represent expected functional behavior derived from the original Verilog implementation.
+
+## Validation Status
+
+The original laboratory assignment received full academic credit.
+
+The available source files represent the final hierarchical multiplexer implementation and its supporting modules.
+
+The original constraint configuration is included for the final hardware demonstration.
+
+Static review covers:
+
+- Single-bit multiplexer Boolean logic
+- Three-bit parallel data selection
+- Hierarchical module instantiation
+- Internal bus connections
+- Two-stage multiplexer selection
+- Select-status LED functionality
+- FPGA pin assignments
+- Electrical I/O standards
+
+Synthesis and physical FPGA operation have not been independently reverified for this portfolio.
+
+---
+
+# FPGA Development Workflow
 
 ```mermaid
 flowchart TD
     A[Write Verilog RTL] --> B[Add Design Sources]
     B --> C[Select Top Module]
-    C --> D[Configure XDC Constraints]
+    C --> D[Add XDC Constraints]
     D --> E[Run Synthesis]
     E --> F[Run Implementation]
     F --> G[Generate Bitstream]
@@ -464,118 +685,204 @@ flowchart TD
     H --> I[Verify Switch and LED Operation]
 ```
 
-### RTL Design
+## RTL Design
 
 Describe the digital circuit using Verilog modules, signal declarations, Boolean expressions, and hierarchical module connections.
 
-### Synthesis
+## Synthesis
 
 Translate the Verilog hardware description into an optimized logical representation suitable for FPGA implementation.
 
-### Implementation
+## Implementation
 
 Map the synthesized design onto the FPGA's available hardware resources and establish physical signal routing.
 
-### Bitstream Generation
+## Bitstream Generation
 
 Generate the FPGA configuration file required to implement the designed circuit.
 
-### Hardware Programming
+## Hardware Programming
 
 Program the Nexys A7-100T using Vivado Hardware Manager.
 
-### Hardware Verification
+## Hardware Verification
 
 Use onboard switches to provide input combinations and observe the corresponding LED outputs.
 
+---
+
 ## Design Characteristics
 
-- Purely combinational logic.
-- No clock signal required.
-- No reset signal required.
-- No sequential state storage.
-- Reusable Verilog modules.
-- Multi-bit parallel data processing.
-- Hierarchical signal routing.
-- Direct switch-to-LED hardware interaction.
+- Purely combinational logic
+- No clock signal required
+- No reset signal required
+- No sequential state storage
+- Reusable Verilog modules
+- Multi-bit parallel data processing
+- Hierarchical signal routing
+- Two-stage selection architecture
+- Direct switch-to-LED hardware interaction
+- Board-specific electrical configuration
 
-## Source Code
+---
+
+# Repository Structure
+
+```text
+00-Hierarchical-Multiplexer-Design/
+│
+├── README.md
+├── mux_2x1_simple.v
+├── mux_2x1_3bit.v
+├── mux_4x1_3bit.v
+└── Nexys-A7-100T-Master.xdc
+```
+
+## Source Code and Constraints
 
 | File | Description |
 |---|---|
 | [mux_2x1_simple.v](./mux_2x1_simple.v) | Single-bit dataflow multiplexer |
 | [mux_2x1_3bit.v](./mux_2x1_3bit.v) | Hierarchical three-bit 2-to-1 multiplexer |
-| [mux_4x1_3bit.v](./mux_4x1_3bit.v) | Two-stage three-bit 4-to-1 multiplexer |
+| [mux_4x1_3bit.v](./mux_4x1_3bit.v) | Final two-stage three-bit 4-to-1 multiplexer |
+| [Nexys-A7-100T-Master.xdc](./Nexys-A7-100T-Master.xdc) | FPGA physical pin assignments and electrical standards |
 
-All available original academic source files have been preserved without modifications.
+The repository preserves the available original academic source and constraint files without modifications.
 
-## Build and Run
+Earlier laboratory exercises are documented to provide context for the final integrated implementation.
+
+---
+
+# Build and Run
+
+## Requirements
+
+- Xilinx Vivado
+- Digilent Nexys A7-100T development board
+- Micro-USB programming cable
+- Included Verilog source files
+- Included XDC constraint file
+
+## Part 2 Implementation
 
 1. Open Xilinx Vivado.
 2. Create a new RTL project.
-3. Select the Artix-7 device xc7a100tcsg324-1.
-4. Add the three Verilog source files.
-5. Select mux_2x1_3bit as the top module for Part 1.
-6. Alternatively, select mux_4x1_3bit as the top module for Part 2.
-7. Obtain the Digilent Nexys A7-100T master XDC file.
-8. Configure the constraints to match the selected top module and documented board assignments.
-9. Run synthesis and implementation.
-10. Generate the bitstream.
-11. Connect the Nexys A7-100T development board.
-12. Program the FPGA using Hardware Manager.
-13. Verify the output using different switch combinations.
+3. Select the FPGA device xc7a100tcsg324-1.
+4. Add all three Verilog source files.
+5. Add Nexys-A7-100T-Master.xdc as a constraint file.
+6. Set mux_4x1_3bit as the top-level module.
+7. Run synthesis.
+8. Run implementation.
+9. Generate the bitstream.
+10. Connect the Nexys A7-100T development board.
+11. Open Hardware Manager.
+12. Select Auto Connect.
+13. Program the FPGA using the generated bitstream.
+14. Set the four input values using SW0-SW11.
+15. Select the desired input using SW14 and SW15.
+16. Observe the selected output on LED0-LED2.
+17. Verify the select-status indicators on LED14 and LED15.
 
-The original project-specific XDC file is not included in the available source archive.
+## Part 1 Implementation
 
-When recreating the constraints, retain Digilent's original physical pin assignments and electrical standards.
+To reproduce the earlier three-bit 2-to-1 multiplexer independently:
 
-## Functional Validation
+1. Set mux_2x1_3bit as the top-level module.
+2. Create a separate constraint configuration using the documented Part 1 board assignments.
+3. Map SW15 to the select input s.
+4. Map LED15 to the select-status output sLED.
+5. Generate the bitstream.
+6. Program the FPGA.
+7. Verify that SW15 selects between input buses X and Y.
 
-The original laboratory assignment received full academic credit.
+The included original XDC file is configured for Part 2 and should be preserved unchanged.
 
-Static source code review confirms the intended Boolean logic, hierarchical module instantiation, internal bus connections, and multiplexer selection functionality.
+---
 
-The documented expected results are derived from the original source code and laboratory requirements.
+# Engineering Skills Demonstrated
 
-No additional testbench, synthesis report, resource utilization report, or physical hardware measurements are included in the available source archive.
+## Digital Logic Design
 
-Synthesis and physical FPGA operation have not been independently reverified for this portfolio.
-
-## Engineering Skills Demonstrated
-
-- Verilog HDL programming
-- RTL digital circuit design
-- Combinational logic
 - Boolean algebra
 - Multiplexer architecture
+- Combinational circuit design
+- Truth table analysis
+- Multi-bit signal selection
+- Parallel data processing
+
+## Verilog HDL
+
 - Dataflow modeling
-- Hierarchical hardware design
+- Hierarchical RTL design
 - Module instantiation
-- Named and positional port connections
+- Named port connections
+- Positional port connections
+- Internal wire declarations
 - Multi-bit bus design
-- Internal signal routing
-- Parallel hardware operation
+- Continuous assignments
 - Reusable hardware components
-- FPGA pin configuration
-- Switch and LED interfacing
-- FPGA synthesis and implementation workflow
+
+## FPGA Development
+
+- FPGA device selection
+- XDC constraint configuration
+- Physical package pin mapping
+- Electrical I/O standards
+- RTL synthesis
+- FPGA implementation
+- Bitstream generation
+- Hardware programming
+- Physical input and output interfacing
+
+## Engineering Practices
+
+- Modular system architecture
+- Hardware abstraction
+- Functional verification
 - Technical documentation
+- Source code organization
+- Hardware and software integration
+
+---
 
 ## Relationship to Future Projects
 
 This laboratory establishes fundamental hardware design concepts used throughout subsequent FPGA projects.
 
-Multiplexers provide essential selection and routing functionality in arithmetic circuits, calculators, memory systems, datapaths, and more complex digital architectures.
+Multiplexers provide essential selection and routing functionality in:
+
+- Arithmetic logic units
+- Digital calculators
+- Memory systems
+- Register selection
+- Datapaths
+- Processor architectures
+- Digital control systems
 
 The hierarchical design approach introduced here serves as a foundation for developing reusable and scalable RTL modules.
 
+---
+
+## Academic Context
+
+| Category | Information |
+|---|---|
+| University | Cal Poly Pomona |
+| Course | ECE 3300 |
+| Laboratory | Lab 00 |
+| Topic | Switches, LEDs, and Multiplexers |
+| Platform | Artix-7 FPGA |
+| Academic Result | Full Credit |
+
 ## Acknowledgments
 
-Developed as part of ECE 3300 laboratory coursework at California State Polytechnic University, Pomona.
+Developed as part of ECE 3300 coursework at California State Polytechnic University, Pomona.
 
 Original laboratory instructions and instructional materials were provided by the course instructor.
 
-Hardware platform provided by Digilent, utilizing Xilinx Artix-7 FPGA technology.
+The hardware platform and board-level pin definitions are provided by Digilent, utilizing Xilinx Artix-7 FPGA technology.
+
+---
 
 ## Navigation
 
